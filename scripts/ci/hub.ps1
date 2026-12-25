@@ -93,10 +93,10 @@ $env:AXISHUB_AUTO = $null
 $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
 $flow = "$uninstall\FlowAxis"; $graph = "$uninstall\{7C1B5B0E-6E0D-4C0B-9B7A-3F1D5A2E9C47}_is1"
 function Get-AppVersion([string]$Key) { (Get-ItemProperty $Key -ErrorAction SilentlyContinue).DisplayVersion }
-foreach ($old in @(@('FlowAxis', @('/S')), @('GraphAxis', ($quiet + '/CURRENTUSER')))) {
-  $setup = Join-Path $env:RUNNER_TEMP "$($old[0])-0.1.0.exe"
-  Invoke-WebRequest "https://github.com/miguelserrac/$($old[0])/releases/download/v0.1.0/$($old[0])-Setup.exe" -OutFile $setup
-  Start-Process $setup -ArgumentList $old[1] -Wait
+foreach ($item in @(@('FlowAxis', @('/S')), @('GraphAxis', ($quiet + '/CURRENTUSER')))) {
+  $setup = Join-Path $env:RUNNER_TEMP "$($item[0])-0.1.0.exe"
+  Invoke-WebRequest "https://github.com/miguelserrac/$($item[0])/releases/download/v0.1.0/$($item[0])-Setup.exe" -OutFile $setup
+  Start-Process $setup -ArgumentList $item[1] -Wait
 }
 Assert ((Get-AppVersion $flow) -eq '0.1.0' -and (Get-AppVersion $graph) -eq '0.1.0') 'FlowAxis y GraphAxis están en la 0.1.0'
 $info = New-Object System.Diagnostics.ProcessStartInfo "$env:LOCALAPPDATA\Programs\GraphAxis\graphaxis-mcp.exe"

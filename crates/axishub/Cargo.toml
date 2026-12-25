@@ -1,0 +1,56 @@
+[package]
+name = "axishub"
+description = "AxisHub: instala, actualiza y abre las aplicaciones de Axis Suite"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "AxisHub"
+path = "src/main.rs"
+
+[features]
+default = ["wgpu"]
+wgpu = ["eframe/wgpu_no_default_features", "dep:egui-wgpu", "dep:wgpu"]
+glow = ["eframe/glow"]
+# Solo para las pruebas: escenas de ejemplo, capturas y versiones servidas en local.
+# Nunca se activa en el binario que se publica.
+testing = ["axishub-core/test-source"]
+
+[dependencies]
+axishub-core.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit"] }
+egui = { version = "0.38", default-features = false }
+egui-wgpu = { version = "0.38", default-features = false, optional = true }
+png = "0.18"
+wgpu = { version = "30", default-features = false, features = ["std", "wgsl"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+wgpu = { version = "30", default-features = false, features = ["std", "wgsl", "dx12"], optional = true }
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Fuera de Windows solo se usa para desarrollar la ventana.
+[target.'cfg(not(windows))'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["x11"] }
+wgpu = { version = "30", default-features = false, features = ["std", "wgsl", "vulkan", "gles"], optional = true }
+
+[build-dependencies]
+winresource = "0.1"

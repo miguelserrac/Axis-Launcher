@@ -271,6 +271,10 @@ impl App {
                 for row in &mut self.rows {
                     row.op = None;
                 }
+                // Ya se puede cerrar: el aviso que lo impedía sobra.
+                if self.banner.as_ref().is_some_and(|b| b.text == self.t.wait_install) {
+                    self.banner = None;
+                }
                 if let Some(summary) = summary {
                     self.summarize(&summary);
                 }

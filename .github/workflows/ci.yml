@@ -76,7 +76,7 @@ jobs:
           - { name: final, version: "" }
           - { name: prueba-1, version: 0.1.0, args: "-Features testing" }
           - { name: prueba-2, version: 0.1.1, args: "-Features testing" }
-          - { name: glow, version: 0.1.0, args: "-NoDefaultFeatures -Features glow,testing -SkipInstaller" }
+          - { name: glow, version: 0.1.0, args: "-NoDefaultFeatures -Features 'glow,testing' -SkipInstaller" }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

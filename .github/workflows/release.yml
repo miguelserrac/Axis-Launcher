@@ -1,0 +1,58 @@
+name: Publicar
+
+# Al publicar una release en GitHub con la etiqueta vX.Y.Z, compila esa versión
+# y adjunta el instalador y sus hashes.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  windows:
+    name: AxisHub para Windows (x64)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión de la etiqueta
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ($env:TAG -cnotmatch '^v(\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$') {
+            Write-Host "::error::La etiqueta «$env:TAG» no es válida: tiene que ser como v1.2.3."
+            exit 1
+          }
+          "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Compilar
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/package.ps1 -Version $env:VERSION
+
+      # Los hashes van los últimos: AxisHub no da por buena una versión hasta que existen.
+      - name: Adjuntar a la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          foreach ($file in 'dist/AxisHub-Setup.exe', 'dist/SHA256SUMS.txt') {
+            gh release upload $env:TAG $file --clobber --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

@@ -2,3 +2,4 @@
 /dist
 /capturas
 *.part
+__pycache__/

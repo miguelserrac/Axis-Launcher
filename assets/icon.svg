@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>AxisHub</title>
+  <rect width="256" height="256" rx="54" fill="#15181d"/>
+  <g transform="translate(38 38) scale(7.5)" fill="none" stroke="#f3f4f6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 3v17h17"/>
+    <circle cx="14" cy="10" r="4"/>
+  </g>
+</svg>

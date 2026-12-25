@@ -89,7 +89,36 @@ Start-Sleep 1; Save-Screen (Join-Path $Out 'instalada.png')
 Assert ($p.WaitForExit(10000)) 'después sí se cierra'
 $env:AXISHUB_AUTO = $null
 
-# 6. Desinstalar AxisHub no toca las aplicaciones.
+# 6. «Actualizar todo»: actualiza lo que está libre y salta lo que está en uso, sin cerrarlo.
+$uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+$flow = "$uninstall\FlowAxis"; $graph = "$uninstall\{7C1B5B0E-6E0D-4C0B-9B7A-3F1D5A2E9C47}_is1"
+function Get-AppVersion([string]$Key) { (Get-ItemProperty $Key -ErrorAction SilentlyContinue).DisplayVersion }
+foreach ($old in @(@('FlowAxis', @('/S')), @('GraphAxis', ($quiet + '/CURRENTUSER')))) {
+  $setup = Join-Path $env:RUNNER_TEMP "$($old[0])-0.1.0.exe"
+  Invoke-WebRequest "https://github.com/miguelserrac/$($old[0])/releases/download/v0.1.0/$($old[0])-Setup.exe" -OutFile $setup
+  Start-Process $setup -ArgumentList $old[1] -Wait
+}
+Assert ((Get-AppVersion $flow) -eq '0.1.0' -and (Get-AppVersion $graph) -eq '0.1.0') 'FlowAxis y GraphAxis están en la 0.1.0'
+$info = New-Object System.Diagnostics.ProcessStartInfo "$env:LOCALAPPDATA\Programs\GraphAxis\graphaxis-mcp.exe"
+$info.UseShellExecute = $false; $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true
+$mcp = [System.Diagnostics.Process]::Start($info)
+$env:AXISHUB_AUTO = 'update-all'
+$p = Start-Process $exe -PassThru
+Wait-Until { (Get-Content $log -Raw) -match 'FlowAxis: Update: correcto' -and (Get-Content $log -Raw) -match 'GraphAxis: Update: ' } 120 'termina «Actualizar todo»'
+Start-Sleep 2; Save-Screen (Join-Path $Out 'actualizar-todo.png')
+Assert ((Get-AppVersion $flow) -ne '0.1.0') "FlowAxis pasa a la $(Get-AppVersion $flow)"
+Assert ((Get-AppVersion $graph) -eq '0.1.0' -and -not $mcp.HasExited) 'GraphAxis se salta y su MCP sigue abierto'
+Stop-Hubs; $mcp.Kill(); $env:AXISHUB_AUTO = $null
+
+# 7. Sin conexión: se avisa y se sigue viendo lo instalado.
+$env:AXISHUB_TEST_SOURCE = 'http://127.0.0.1:9'
+$p = Start-Process $exe -PassThru
+Wait-Until { (Get-Content $log -Raw) -match 'MathAxis: comprobación fallida' } 60 'la comprobación falla'
+Start-Sleep 3; Save-Screen (Join-Path $Out 'sin-conexion.png')
+Assert (-not $p.HasExited) 'sin conexión AxisHub sigue abierto'
+Stop-Hubs; $env:AXISHUB_TEST_SOURCE = $null
+
+# 8. Desinstalar AxisHub no toca las aplicaciones.
 Start-Process "$env:LOCALAPPDATA\Programs\AxisHub\unins000.exe" -ArgumentList $quiet -Wait
 Wait-Until { -not (Test-Path $key) -and -not (Test-Path $exe) } 60 'AxisHub se desinstala'
 Assert ((Test-Path $math) -and (Test-Path "$env:LOCALAPPDATA\Programs\MathAxis\MathAxis.exe")) 'MathAxis sigue instalada'

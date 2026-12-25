@@ -24,9 +24,7 @@ pub fn running_in(dir: &Path) -> Result<Vec<String>> {
     let mut found = Vec::new();
     for (pid, name) in all()? {
         let inside = match image_path(pid) {
-            Some(path) => {
-                is_inside(dir, &path) || is_inside(&real_dir, &fs::canonicalize(&path).unwrap_or(path))
-            }
+            Some(path) => is_inside(dir, &path) || is_inside(&real_dir, &fs::canonicalize(&path).unwrap_or(path)),
             // De otro usuario o protegido: no se sabe dónde está, así que en caso de
             // duda se considera en uso si se llama como un ejecutable de la carpeta.
             None => names_in_dir.get_or_insert_with(|| executables(dir, 2)).contains(&name.to_lowercase()),

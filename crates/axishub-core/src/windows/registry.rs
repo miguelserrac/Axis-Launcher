@@ -80,9 +80,8 @@ pub fn msi_entries(hive: Hive) -> Vec<UninstallEntry> {
         let mut name = [0u16; 256];
         let mut len = name.len() as u32;
         // SAFETY: `name` tiene `len` caracteres.
-        let status = unsafe {
-            RegEnumKeyExW(root.0, index, name.as_mut_ptr(), &mut len, null(), null_mut(), null_mut(), null_mut())
-        };
+        let status =
+            unsafe { RegEnumKeyExW(root.0, index, name.as_mut_ptr(), &mut len, null(), null_mut(), null_mut(), null_mut()) };
         if status != ERROR_SUCCESS {
             break;
         }

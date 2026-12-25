@@ -86,8 +86,8 @@ impl Source {
 }
 
 fn parse_release(tag: &str, text: &str, app: &AppSpec) -> Result<Option<Release>> {
-    let version = version::parse(&tag.replace("%2B", "+"))
-        .ok_or_else(|| Error::BadResponse(format!("etiqueta no reconocida: {tag}")))?;
+    let version =
+        version::parse(&tag.replace("%2B", "+")).ok_or_else(|| Error::BadResponse(format!("etiqueta no reconocida: {tag}")))?;
     Ok(sums::find(text, &app.setup_name()).map(|sha256| Release { tag: tag.to_string(), version, sha256 }))
 }
 

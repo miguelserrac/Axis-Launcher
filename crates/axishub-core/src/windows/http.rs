@@ -25,7 +25,11 @@ impl Drop for Handle {
 
 impl Handle {
     fn new(raw: *mut c_void) -> Result<Handle> {
-        if raw.is_null() { Err(last_error()) } else { Ok(Handle(raw)) }
+        if raw.is_null() {
+            Err(last_error())
+        } else {
+            Ok(Handle(raw))
+        }
     }
 
     fn set_u32(&self, option: u32, value: u32) -> bool {
@@ -42,13 +46,14 @@ impl WinHttp {
     pub fn new() -> Result<WinHttp> {
         let agent = wide(format!("AxisHub/{}", crate::VERSION));
         // SAFETY: `agent` termina en cero; el resto son nulos admitidos.
-        let session = Handle::new(unsafe {
-            WinHttpOpen(agent.as_ptr(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, null(), null(), 0)
-        })?;
+        let session =
+            Handle::new(unsafe { WinHttpOpen(agent.as_ptr(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, null(), null(), 0) })?;
         // SAFETY: sesión válida. Tiempos en milisegundos: nombre, conexión, envío y recepción.
         unsafe { WinHttpSetTimeouts(session.0, 10_000, 10_000, 30_000, 30_000) };
         // Los Windows 10 antiguos no conocen TLS 1.3.
-        if !session.set_u32(WINHTTP_OPTION_SECURE_PROTOCOLS, WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3) {
+        if !session
+            .set_u32(WINHTTP_OPTION_SECURE_PROTOCOLS, WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3)
+        {
             session.set_u32(WINHTTP_OPTION_SECURE_PROTOCOLS, WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2);
         }
         Ok(WinHttp { session: Arc::new(session) })
@@ -69,7 +74,9 @@ impl Transport for WinHttp {
             if !request.set_u32(WINHTTP_OPTION_DISABLE_FEATURE, WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_COOKIES) {
                 return Err(last_error());
             }
-            if WinHttpSendRequest(request.0, null(), 0, null(), 0, 0, 0) == 0 || WinHttpReceiveResponse(request.0, null_mut()) == 0 {
+            if WinHttpSendRequest(request.0, null(), 0, null(), 0, 0, 0) == 0
+                || WinHttpReceiveResponse(request.0, null_mut()) == 0
+            {
                 return Err(last_error());
             }
             let status = header(&request, WINHTTP_QUERY_STATUS_CODE).and_then(|s| s.parse().ok()).unwrap_or(0);

@@ -56,7 +56,11 @@ impl Url {
             return Err(bad());
         }
         let url = Url { https, host: host.to_ascii_lowercase(), port, path };
-        if url.allowed() { Ok(url) } else { Err(bad()) }
+        if url.allowed() {
+            Ok(url)
+        } else {
+            Err(bad())
+        }
     }
 
     fn allowed(&self) -> bool {

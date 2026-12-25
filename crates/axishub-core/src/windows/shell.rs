@@ -34,7 +34,11 @@ fn execute(file: &Path, args: &str, dir: Option<&Path>, elevated: bool) -> Resul
         if com >= 0 {
             CoUninitialize();
         }
-        if ok != 0 { Ok(info.hProcess) } else { Err(classify(error, elevated)) }
+        if ok != 0 {
+            Ok(info.hProcess)
+        } else {
+            Err(classify(error, elevated))
+        }
     }
 }
 
@@ -65,7 +69,11 @@ pub fn run(launch: &Launch) -> Result<u32> {
         let ok = GetExitCodeProcess(process, &mut code);
         let error = std::io::Error::last_os_error();
         CloseHandle(process);
-        if ok == 0 { Err(error.into()) } else { Ok(code) }
+        if ok == 0 {
+            Err(error.into())
+        } else {
+            Ok(code)
+        }
     }
 }
 

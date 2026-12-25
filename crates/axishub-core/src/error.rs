@@ -57,7 +57,7 @@ pub fn is_block_code(code: u32) -> bool {
         | 226  // ERROR_VIRUS_DELETED
         | 1260 // ERROR_ACCESS_DISABLED_BY_POLICY
         | 4551 // ERROR_SYSTEM_INTEGRITY_POLICY_VIOLATION (Control inteligente de aplicaciones)
-        | 577  // ERROR_INVALID_IMAGE_HASH
+        | 577 // ERROR_INVALID_IMAGE_HASH
     )
 }
 

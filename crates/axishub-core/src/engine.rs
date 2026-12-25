@@ -18,10 +18,17 @@ use std::time::Duration;
 pub enum Progress {
     /// Buscando la versión y comprobando que la aplicación está cerrada.
     Preparing,
-    Downloading { done: u64, total: Option<u64> },
+    Downloading {
+        done: u64,
+        total: Option<u64>,
+    },
     /// Desde aquí ya no se puede cancelar. `elevated`: Windows pedirá permiso.
-    Installing { elevated: bool },
-    Uninstalling { elevated: bool },
+    Installing {
+        elevated: bool,
+    },
+    Uninstalling {
+        elevated: bool,
+    },
 }
 
 const POLL: Duration = Duration::from_millis(250);
@@ -143,7 +150,11 @@ impl Engine {
         let mut running = self.system.running_in(dir)?;
         running.sort();
         running.dedup();
-        if running.is_empty() { Ok(()) } else { Err(Error::InUse(running)) }
+        if running.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::InUse(running))
+        }
     }
 
     fn download(

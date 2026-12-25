@@ -119,7 +119,11 @@ fn unquote(text: &str) -> &str {
 fn trim_separator(dir: &str) -> &str {
     let trimmed = dir.trim_end_matches(['\\', '/']);
     // "C:\" no puede quedarse en "C:", que significa otra cosa.
-    if trimmed.ends_with(':') { dir } else { trimmed }
+    if trimmed.ends_with(':') {
+        dir
+    } else {
+        trimmed
+    }
 }
 
 /// Ejecutable de una línea de órdenes, con o sin comillas y con o sin argumentos.

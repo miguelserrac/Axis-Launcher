@@ -1,0 +1,137 @@
+name: Pruebas
+
+# Se ejecuta al subir cualquier rama. No publica nada.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo clippy -p axishub --features testing --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  apps:
+    name: ${{ matrix.app }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: BackAxis, from: v0.8.0 }
+          - { app: StatAxis, from: v0.2.0 }
+          - { app: FlowAxis, from: v0.1.0 }
+          - { app: GraphAxis, from: v0.1.0 }
+          - { app: MathAxis, from: v0.1.0 }
+    env:
+      AXISHUB_APP: ${{ matrix.app }}
+      AXISHUB_FROM: ${{ matrix.from }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: apps
+      - name: Instalar, actualizar, reparar y desinstalar
+        run: cargo test --locked -p axishub-core --test real_windows full_cycle -- --ignored --nocapture
+      - name: Instalación para todo el equipo
+        run: cargo test --locked -p axishub-core --test real_windows machine_wide -- --ignored --nocapture
+      - name: Instalación con MSI
+        run: cargo test --locked -p axishub-core --test real_windows msi -- --ignored --nocapture
+
+  build:
+    name: Compilar ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: final, version: "" }
+          - { name: prueba-1, version: 0.1.0, args: "-Features testing" }
+          - { name: prueba-2, version: 0.1.1, args: "-Features testing" }
+          - { name: glow, version: 0.1.0, args: "-NoDefaultFeatures -Features glow,testing -SkipInstaller" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: build-${{ matrix.name }}
+      - name: Compilar
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          $v = if ($env:VERSION) { $env:VERSION } else { (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value }
+          Invoke-Expression "./scripts/package.ps1 -Version $v ${{ matrix.args }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: axishub-${{ matrix.name }}
+          path: dist
+          if-no-files-found: error
+
+  window:
+    name: Ventana y memoria
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+      - name: Pantalla de 1920 x 1080
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+        continue-on-error: true
+      - name: Motores gráficos
+        if: always()
+        run: ./scripts/ci/renderers.ps1 -Wgpu axishub-prueba-1/AxisHub.exe -Glow axishub-glow/AxisHub.exe -Out capturas
+      - name: Escenas
+        if: always()
+        run: ./scripts/ci/shots.ps1 -Exe axishub-prueba-1/AxisHub.exe -Out capturas
+      - name: Ventana real
+        if: always()
+        run: ./scripts/ci/window.ps1 -Exe axishub-final/AxisHub.exe -Out capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-ventana
+          path: capturas
+
+  hub:
+    name: Instalar y autoactualizar AxisHub
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+      - run: ./scripts/ci/hub.ps1 -Old axishub-prueba-1 -New axishub-prueba-2 -Out capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-hub
+          path: capturas

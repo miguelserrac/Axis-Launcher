@@ -7,10 +7,12 @@
 
 use egui::Rect;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use std::ptr::null;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering::Relaxed};
 use std::sync::OnceLock;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TrackMouseEvent, TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT};
@@ -33,9 +35,27 @@ pub fn install(cc: &eframe::CreationContext<'_>) {
     // SAFETY: `hwnd` es la ventana de este hilo y `procedure` vive todo el programa.
     unsafe {
         SetWindowSubclass(hwnd, Some(procedure), 1, 0);
+        set_icon(hwnd);
         // En Windows 10 no existe el atributo y la llamada falla sin consecuencias.
         let corner = DWMWCP_ROUND;
         DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE as u32, (&raw const corner).cast(), 4);
+    }
+}
+
+/// Pone el icono del ejecutable en la ventana, en los tamaños que piden la barra de
+/// tareas y Alt+Tab.
+unsafe fn set_icon(hwnd: HWND) {
+    // SAFETY: el recurso 1 está en este mismo ejecutable (build.rs) y el icono, compartido,
+    // vive lo que el programa.
+    unsafe {
+        let dpi = GetDpiForWindow(hwnd);
+        for (kind, metric) in [(ICON_SMALL, SM_CXSMICON), (ICON_BIG, SM_CXICON)] {
+            let size = GetSystemMetricsForDpi(metric, dpi);
+            let icon = LoadImageW(GetModuleHandleW(null()), 1 as _, IMAGE_ICON, size, size, LR_SHARED);
+            if !icon.is_null() {
+                SendMessageW(hwnd, WM_SETICON, kind as WPARAM, icon as LPARAM);
+            }
+        }
     }
 }
 

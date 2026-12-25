@@ -136,9 +136,16 @@ fn notice(app: &mut App, id: AppId, error: Error) {
     app.rows[n].notice = Some(Notice { error, task: Task::Setup(Action::Update) });
 }
 
+/// En una escena no se mira lo que hay instalado de verdad.
+pub fn is_scene() -> bool {
+    var("AXISHUB_SCENE").is_ok()
+}
+
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.testing.frames += 1;
-    if let (Ok(action), false, Some(_)) = (var("AXISHUB_AUTO"), app.testing.acted || app.checking, app.state.checked_at) {
+    // Con un aviso de actualización fallida no se repite, o no acabaría nunca.
+    let busy = app.testing.acted || app.checking || app.banner.is_some();
+    if let (Ok(action), false, Some(_)) = (var("AXISHUB_AUTO"), busy, app.state.checked_at) {
         app.testing.acted = true;
         let command = match action.split_once(':') {
             Some((_, name)) => {

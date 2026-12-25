@@ -25,7 +25,6 @@ fn main() {
         return;
     }
     let paths = Paths::new(Paths::default_root());
-    paths.clean_downloads();
     let engine = match platform::engine(paths) {
         Ok(engine) => Arc::new(engine),
         Err(e) => return platform::fatal(&format!("AxisHub: {e}")),
@@ -33,12 +32,11 @@ fn main() {
     let log = engine.clone();
     std::panic::set_hook(Box::new(move |info| log.log.write(&format!("fallo interno: {info}"))));
 
-    let (_, rgba) = icons::decode(include_bytes!("../../../assets/icon.png"));
-    let icon = egui::IconData { rgba, width: 256, height: 256 };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(TITLE)
-            .with_icon(icon)
+            // Sin icono de egui: lo pone `frame::install` desde el ejecutable.
+            .with_icon(egui::IconData::default())
             .with_inner_size(window_size())
             .with_min_inner_size([760.0, 440.0])
             .with_decorations(false),

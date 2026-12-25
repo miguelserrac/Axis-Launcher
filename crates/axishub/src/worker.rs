@@ -56,6 +56,16 @@ pub struct Worker {
     installing: Arc<AtomicBool>,
 }
 
+/// Tras actualizar AxisHub, su instalador tarda un momento en terminar y se puede borrar.
+fn clean_leftovers(engine: &Engine) {
+    for _ in 0..20 {
+        if engine.paths.clean_downloads() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(250));
+    }
+}
+
 impl Worker {
     pub fn start(engine: Arc<Engine>, ctx: egui::Context) -> (Worker, Receiver<Event>) {
         let (jobs, job_queue) = channel::<Job>();
@@ -71,6 +81,7 @@ impl Worker {
         let run = Run { engine, events, ctx, cancel: worker.cancel.clone(), installing: worker.installing.clone() };
         // Un solo hilo: nunca hay dos operaciones a la vez.
         thread::spawn(move || {
+            clean_leftovers(&run.engine);
             for job in job_queue {
                 run.job(job);
             }

@@ -32,6 +32,8 @@ Assert ((Hit ($width - 69) 20) -eq 9) 'el botón de maximizar es el de Windows (
 Assert ((Hit 2 300) -eq 10 -and (Hit 1 1) -eq 13) 'los bordes redimensionan'
 Assert ((Hit 500 300) -eq 1) 'el contenido es contenido'
 
+Assert ([Win]::SendMessageW($w, 0x7F, [IntPtr]1, [IntPtr]::Zero) -ne [IntPtr]::Zero) 'la ventana tiene icono grande para la barra de tareas'
+
 $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 Click ($r.Left + 300) ($r.Top + 20) 2
 Assert ([Win]::IsZoomed($w)) 'doble clic en la barra maximiza'

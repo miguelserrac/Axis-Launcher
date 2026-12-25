@@ -511,6 +511,6 @@ fn self_update_launches_and_remembers() {
     // Al volver a arrancar con la versión antigua se avisa una sola vez.
     assert_eq!(w.engine.finish_self_update().as_deref(), Some("99.0.0"));
     assert_eq!(w.engine.finish_self_update(), None);
-    w.engine.paths.clean_downloads();
+    assert!(w.engine.paths.clean_downloads());
     assert_eq!(w.downloads_left(), 0);
 }

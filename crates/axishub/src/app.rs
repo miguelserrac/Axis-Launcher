@@ -190,6 +190,10 @@ impl App {
 
     /// Relee el registro. Es lo único que dice qué hay instalado.
     fn detect(&mut self) {
+        #[cfg(feature = "testing")]
+        if crate::testing::is_scene() {
+            return;
+        }
         for row in &mut self.rows {
             if row.id == AppId::AxisHub || row.op.is_some() {
                 continue;

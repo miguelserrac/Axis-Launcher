@@ -127,14 +127,16 @@ impl Paths {
         Some(text.trim().to_string())
     }
 
-    /// Borra restos de descargas anteriores.
-    pub fn clean_downloads(&self) {
-        let Ok(entries) = fs::read_dir(self.downloads()) else { return };
+    /// Borra restos de descargas anteriores. Devuelve `false` si alguno sigue en uso.
+    pub fn clean_downloads(&self) -> bool {
+        let Ok(entries) = fs::read_dir(self.downloads()) else { return true };
+        let mut clean = true;
         for path in entries.flatten().map(|e| e.path()) {
             if path.extension().is_some_and(|e| e == "part" || e == "exe") {
-                let _ = fs::remove_file(path);
+                clean &= fs::remove_file(path).is_ok();
             }
         }
+        clean
     }
 }
 
@@ -183,7 +185,7 @@ mod tests {
         for f in ["a.part", "b.exe", "nota.txt"] {
             fs::write(paths.downloads().join(f), "x").unwrap();
         }
-        paths.clean_downloads();
+        assert!(paths.clean_downloads());
         let left: Vec<_> = fs::read_dir(paths.downloads()).unwrap().flatten().map(|e| e.file_name()).collect();
         assert_eq!(left, ["nota.txt"]);
     }
